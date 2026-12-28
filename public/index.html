@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant PDF 🎀</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#5a1240;font:500 16px/1.6 Quicksand,sans-serif;background:linear-gradient(-45deg,#ffd6ec,#ffb3d9,#f3d1ff,#ffe3f1);background-size:400% 400%;animation:bg 12s ease infinite}
+main{position:relative;max-width:640px;margin:auto;padding:30px 16px}
+h1{font:400 2.8rem Pacifico,cursive;color:#e6007e;text-align:center;margin:0 0 20px;animation:float 3s ease-in-out infinite}
+.box{background:#ffffffb8;border-radius:28px;padding:22px;box-shadow:0 12px 35px #e6007e33;backdrop-filter:blur(8px)}
+#drop{display:block;border:3px dashed #ff5fb0;border-radius:20px;padding:26px;text-align:center;cursor:pointer;transition:.25s}
+#drop:hover,#drop.over,#drop:focus-within{background:#ffe0f0;transform:scale(1.02)}
+#file{position:absolute;opacity:0;width:1px}
+textarea{width:100%;margin:14px 0;padding:14px;border:2px solid #ffc1e0;border-radius:18px;font:inherit;color:inherit;resize:vertical}
+textarea:focus{outline:0;border-color:#e6007e;box-shadow:0 0 0 4px #ff5fb044}
+button{font:700 1rem Quicksand,sans-serif;cursor:pointer;border:0;border-radius:50px;transition:.2s}
+.chip{background:#ffe0f0;color:#b8005f;padding:6px 14px;margin:0 4px 8px 0}
+.chip:hover{transform:translateY(-3px) rotate(-2deg);background:#ffc1e0}
+#ask{width:100%;padding:14px;color:#fff;background:linear-gradient(90deg,#c9006e,#ff4fa8,#c9006e);background-size:200%;animation:shine 3s linear infinite}
+#ask:hover{transform:scale(1.03)}
+#ask:disabled{opacity:.6;cursor:wait}
+article{background:#fff;border-radius:22px;padding:18px;margin-top:18px;white-space:pre-wrap;box-shadow:0 8px 25px #e6007e26;animation:pop .5s ease}
+article strong{display:block;color:#e6007e}
+.load{display:inline-block;animation:beat .8s infinite}
+.heart{position:fixed;bottom:-40px;pointer-events:none;animation:rise linear forwards}
+@keyframes bg{50%{background-position:100% 50%}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes shine{to{background-position:200%}}
+@keyframes pop{from{opacity:0;transform:translateY(25px) scale(.9)}}
+@keyframes beat{50%{transform:scale(1.4)}}
+@keyframes rise{to{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.heart{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Assistant PDF 🎀</h1>
+  <div class="box">
+    <label id="drop"><span id="name">💌 Hot el PDF mte3ek hna</span><input type="file" id="file" accept="application/pdf"></label>
+    <textarea id="q" rows="3" placeholder="Chnowa t7eb ta3ref? ✨" aria-label="Question"></textarea>
+    <button class="chip">📝 Lakhasli el cours</button>
+    <button class="chip">💡 Fahhemni b exemples</button>
+    <button class="chip">❓ A3melli quiz</button>
+    <button id="ask">Demander 💖</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let pdf = null;
+
+function choose(f) {
+  if (!f) return;
+  if (f.type !== "application/pdf") return alert("PDF barka 🥺");
+  if (f.size > 10 * 1024 * 1024) return alert("PDF kbir barcha (10 Mo max)");
+  pdf = f;
+  $("name").textContent = "💖 " + f.name;
+}
+$("file").onchange = e => choose(e.target.files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => {
+  e.preventDefault();
+  $("drop").classList.remove("over");
+  choose(e.dataTransfer.files[0]);
+};
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => $("q").value = c.textContent.slice(2).trim() + " (b tounsi)");
+
+const read = f => new Promise((ok, ko) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.split(",")[1]);
+  r.onerror = ko;
+  r.readAsDataURL(f);
+});
+
+$("ask").onclick = async () => {
+  const question = $("q").value.trim();
+  if (!pdf || !question) return alert("Ekhtar PDF w ekteb so2el 🌸");
+  const card = document.createElement("article"), title = document.createElement("strong"), body = document.createElement("div");
+  title.textContent = question;
+  body.innerHTML = '<span class="load">💗</span> Nakra fih...';
+  card.append(title, body);
+  $("log").prepend(card);
+  $("ask").disabled = true;
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pdf: await read(pdf), question }) });
+    const d = await r.json();
+    body.textContent = d.answer || d.error;
+  } catch {
+    body.textContent = "Erreur. Thabbet li el serveur yemchi.";
+  }
+  $("ask").disabled = false;
+};
+
+setInterval(() => {
+  const h = document.createElement("span");
+  h.className = "heart";
+  h.textContent = ["💖", "🎀", "🌸", "✨"][Math.floor(Math.random() * 4)];
+  h.style.left = Math.random() * 95 + "vw";
+  h.style.fontSize = 14 + Math.random() * 22 + "px";
+  h.style.animationDuration = 5 + Math.random() * 5 + "s";
+  h.onanimationend = () => h.remove();
+  document.body.append(h);
+}, 600);
+</script>
+</body>
+</html>
